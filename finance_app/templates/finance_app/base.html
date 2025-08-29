@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Tracker - {% block title %}Home{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .financial-positive {
+            color: green;
+        }
+        .financial-negative {
+            color: red;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background-color: #f8f9fa;
+            padding: 20px 0;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            padding: 10px 20px;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #e9ecef;
+        }
+        .sidebar .nav-link.active {
+            background-color: #007bff;
+            color: white;
+        }
+        .badge-overdue {
+            background-color: #dc3545;
+        }
+        .badge-upcoming {
+            background-color: #ffc107;
+            color: #000;
+        }
+        .badge-paid {
+            background-color: #198754;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <i class="bi bi-wallet2 me-2"></i>Financial Tracker
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'dashboard' %}">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="transactionsDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-arrow-left-right me-1"></i>Transactions
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'transaction_list' %}">View All</a></li>
+                            <li><a class="dropdown-item" href="{% url 'add_transaction' %}">Add New</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'import_export' %}">Import/Export</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="budgetsDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-piggy-bank me-1"></i>Budgets
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'budget_list' %}">View Budgets</a></li>
+                            <li><a class="dropdown-item" href="{% url 'add_budget' %}">Create Budget</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'bill_reminder_list' %}">
+                            <i class="bi bi-bell me-1"></i>Bill Reminders
+                            {% if user.is_authenticated %}
+                                {% with overdue_count=user.billreminder_set.filter.is_overdue|length %}
+                                    {% if overdue_count > 0 %}
+                                        <span class="badge bg-danger ms-1">{{ overdue_count }}</span>
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="reportsDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-bar-chart me-1"></i>Reports
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'reports' %}">Basic Reports</a></li>
+                            <li><a class="dropdown-item" href="{% url 'advanced_reports' %}">Advanced Reports</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="categoriesDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-tag me-1"></i>Categories
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'category_list' %}">View Categories</a></li>
+                            <li><a class="dropdown-item" href="{% url 'add_category' %}">Add Category</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i> {{ user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><span class="dropdown-item-text">Hello, {{ user.username }}</span></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#">
+                                <i class="bi bi-gear me-1"></i> Settings
+                            </a></li>
+                            <li><a class="dropdown-item" href="#">
+                                <i class="bi bi-question-circle me-1"></i> Help
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'logout' %}">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">
+                            <i class="bi bi-person-plus me-1"></i> Register
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            {% if user.is_authenticated %}
+            <div class="col-md-2 sidebar d-none d-md-block">
+                <div class="list-group">
+                    <a href="{% url 'dashboard' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </a>
+                    
+                    <a href="{% url 'transaction_list' %}" class="list-group-item list-group-item-action {% if 'transaction' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-arrow-left-right me-2"></i>Transactions
+                    </a>
+                    
+                    <a href="{% url 'budget_list' %}" class="list-group-item list-group-item-action {% if 'budget' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-piggy-bank me-2"></i>Budgets
+                    </a>
+                    
+                    <a href="{% url 'bill_reminder_list' %}" class="list-group-item list-group-item-action {% if 'bill_reminder' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-bell me-2"></i>Bill Reminders
+                        {% with overdue_count=user.billreminder_set.filter.is_overdue|length %}
+                            {% if overdue_count > 0 %}
+                                <span class="badge bg-danger float-end">{{ overdue_count }}</span>
+                            {% endif %}
+                        {% endwith %}
+                    </a>
+                    
+                    <div class="list-group-item">
+                        <i class="bi bi-bar-chart me-2"></i>Reports
+                        <div class="ms-4 mt-2">
+                            <a href="{% url 'reports' %}" class="list-group-item list-group-item-action list-group-item-light {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+                                Basic Reports
+                            </a>
+                            <a href="{% url 'advanced_reports' %}" class="list-group-item list-group-item-action list-group-item-light {% if request.resolver_match.url_name == 'advanced_reports' %}active{% endif %}">
+                                Advanced Reports
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <a href="{% url 'category_list' %}" class="list-group-item list-group-item-action {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-tag me-2"></i>Categories
+                    </a>
+                    
+                    <a href="{% url 'import_export' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'import_export' %}active{% endif %}">
+                        <i class="bi bi-arrow-left-right me-2"></i>Import/Export
+                    </a>
+                    <div class="list-group-item">
+    <i class="bi bi-graph-up me-2"></i>Quick Stats
+    <div class="ms-4 mt-2">
+        <div class="list-group-item list-group-item-light">
+            <small>Monthly Income: ${{ monthly_income|default:0 }}</small>
+        </div>
+        <div class="list-group-item list-group-item-light">
+            <small>Monthly Expenses: ${{ monthly_expenses|default:0 }}</small>
+        </div>
+    </div>
+</div>
+                    
+                </div>
+            </div>
+            {% endif %}
+            
+            <main class="{% if user.is_authenticated %}col-md-10 ms-sm-auto{% else %}col-12{% endif %} px-4 py-4">
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        <i class="bi 
+                        {% if message.tags == 'success' %}bi-check-circle-fill
+                        {% elif message.tags == 'warning' %}bi-exclamation-triangle-fill
+                        {% elif message.tags == 'error' or message.tags == 'danger' %}bi-x-circle-fill
+                        {% else %}bi-info-circle-fill{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% block content %}
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+            
+            // Update active states in sidebar
+            const currentPath = window.location.pathname;
+            document.querySelectorAll('.sidebar .list-group-item').forEach(item => {
+                if (item.href && currentPath.startsWith(item.getAttribute('href'))) {
+                    item.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+{% extends 'finance_app/base.html' %}
+
+{% block title %}Import/Export - Financial Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">Export Transactions</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{% url 'export_transactions' %}">
+                    <div class="mb-3">
+                        <label class="form-label">Format</label>
+                        <select name="format" class="form-select">
+                            <option value="csv">CSV</option>
+                            <option value="excel">Excel</option>
+                            <option value="pdf">PDF</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date From</label>
+                        <input type="date" name="date_from" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date To</label>
+                        <input type="date" name="date_to" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Export</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">Import Transactions</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{% url 'import_transactions' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">CSV File</label>
+                        <input type="file" name="file" class="form-control" accept=".csv">
+                        <div class="form-text">
+                            CSV format: Date,Type,Category,Amount,Description
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Import</button>
+                </form>
+                
+                <div class="mt-4">
+                    <h6>CSV Template</h6>
+                    <a href="{% url 'export_transactions' %}?format=csv" class="btn btn-sm btn-outline-secondary">
+                        Download Template
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">Import Instructions</h5>
+            </div>
+            <div class="card-body">
+                <h6>CSV Format Requirements:</h6>
+                <ul>
+                    <li>File must be in CSV format with UTF-8 encoding</li>
+                    <li>Required columns: Date, Category, Amount</li>
+                    <li>Optional columns: Type, Description</li>
+                    <li>Date format: YYYY-MM-DD (e.g., 2025-08-24)</li>
+                    <li>Amount: Decimal numbers (e.g., 100.50)</li>
+                    <li>Type: "income" or "expense" (if omitted, determined from amount sign)</li>
+                </ul>
+                
+                <h6>Example CSV:</h6>
+                <pre class="bg-light p-3">
+Date,Type,Category,Amount,Description
+2025-08-24,expense,Groceries,85.75,Weekly shopping
+2025-08-23,income,Salary,2500.00,Monthly salary
+2025-08-22,expense,Utilities,120.30,Electricity bill
+                </pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

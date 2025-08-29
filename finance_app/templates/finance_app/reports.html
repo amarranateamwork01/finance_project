@@ -1,0 +1,139 @@
+{% extends 'finance_app/base.html' %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">Financial Reports</h1>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title">Report Filters</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="report_type" class="form-label">Report Type</label>
+                <select name="type" id="report_type" class="form-select">
+                    <option value="monthly" {% if report_type == 'monthly' %}selected{% endif %}>Monthly</option>
+                    <option value="yearly" {% if report_type == 'yearly' %}selected{% endif %}>Yearly</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="year" class="form-label">Year</label>
+                <select name="year" id="year" class="form-select">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3" id="month_field">
+                <label for="month" class="form-label">Month</label>
+                <select name="month" id="month" class="form-select">
+                    {% for month in months %}
+                    <option value="{{ month.0 }}" {% if month.0 == selected_month %}selected{% endif %}>{{ month.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 align-self-end">
+                <button type="submit" class="btn btn-primary">Generate Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-center mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Total Income</h5>
+                <h3 class="card-text financial-positive">${{ income }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Total Expenses</h5>
+                <h3 class="card-text financial-negative">${{ expenses }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Balance</h5>
+                <h3 class="card-text {% if balance >= 0 %}financial-positive{% else %}financial-negative{% endif %}">${{ balance }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title">Category Breakdown ({{ start_date }} to {{ end_date }})</h5>
+    </div>
+    <div class="card-body">
+        {% if category_breakdown %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in category_breakdown %}
+                    <tr>
+                        <td>{{ item.category__name }}</td>
+                        <td>
+                            <span class="badge {% if item.type == 'income' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ item.type|title }}
+                            </span>
+                        </td>
+                        <td class="{% if item.type == 'income' %}financial-positive{% else %}financial-negative{% endif %}">
+                            {% if item.type == 'income' %}+{% else %}-{% endif %}${{ item.total }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No transactions found for the selected period.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Show/hide month field based on report type
+    document.getElementById('report_type').addEventListener('change', function() {
+        document.getElementById('month_field').style.display = this.value === 'monthly' ? 'block' : 'none';
+    });
+    
+    // Initialize months and years for the dropdowns
+    const months = [
+        [1, 'January'], [2, 'February'], [3, 'March'], [4, 'April'],
+        [5, 'May'], [6, 'June'], [7, 'July'], [8, 'August'],
+        [9, 'September'], [10, 'October'], [11, 'November'], [12, 'December']
+    ];
+    
+    const currentYear = new Date().getFullYear();
+    const years = Array.from({length: 10}, (_, i) => currentYear - i);
+    
+    // Add these to the template context via Django or use the ones passed from the view
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize the form based on current values
+    document.addEventListener('DOMContentLoaded', function() {
+        const reportType = document.getElementById('report_type');
+        document.getElementById('month_field').style.display = reportType.value === 'monthly' ? 'block' : 'none';
+    });
+</script>
+{% endblock %}
